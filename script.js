@@ -367,3 +367,234 @@ document.querySelectorAll('.filter').forEach(filter => filter.addEventListener('
 }));
 
 updateDecision();
+
+import React, { useState, useEffect } from 'react';
+
+export function ThemeToggle({ lang = 'en' }) {
+  const [theme, setTheme] = useState('dark');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  return (
+    <button onClick={toggleTheme} className="theme-toggle-btn">
+      {theme === 'dark' 
+        ? (lang === 'th' ? '☀️ โหมดสว่าง' : '☀️ Light Mode') 
+        : (lang === 'th' ? '🌙 โหมดมืด' : '🌙 Dark Mode')}
+    </button>
+  );
+}
+
+import React, { useState, useEffect } from 'react';
+
+export function RealTimeLogistics({ lang = 'en' }) {
+  // State for stage step (0: Dispatched, 1: En Route, 2: At Pickup, 3: Completed)
+  const [currentStage, setCurrentStage] = useState(1);
+  const [etaSeconds, setEtaSeconds] = useState(840); // 14 mins initial
+  const [driverPinged, setDriverPinged] = useState(false);
+
+  // Localization labels
+  const text = {
+    en: {
+      title: "Live Logistics & Dispatch",
+      truckId: "Truck #NV-8092 (15 T Capacity)",
+      driver: "Driver: Somchai K.",
+      pingDriver: "Ping Driver",
+      pingedMessage: "Driver notified! Response requested.",
+      etaLabel: "Estimated Arrival",
+      stages: ["Dispatched", "En Route", "At Pickup Site", "Delivered to Hub"],
+      liveStatus: "LIVE TRACKING"
+    },
+    th: {
+      title: "ระบบติดตามการขนส่งแบบเรียลไทม์",
+      truckId: "รถบรรทุก #NV-8092 (ความจุ 15 ตัน)",
+      driver: "พนักงานขับรถ: สมชาย ก.",
+      pingDriver: "ส่งสัญญาณถึงคนขับ",
+      pingedMessage: "ส่งข้อความถึงพนักงานขับรถแล้ว!",
+      etaLabel: "เวลาถึงโดยประมาณ",
+      stages: ["ส่งรถแล้ว", "กำลังเดินทาง", "ถึงจุดรับสินค้า", "ส่งถึงศูนย์แปรรูป"],
+      liveStatus: "กำลังติดตามสด"
+    }
+  }[lang] || text.en;
+
+  // Real-time ETA Countdown Timer
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setEtaSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Simulate progress movement along the route every 12 seconds
+  useEffect(() => {
+    const stageInterval = setInterval(() => {
+      setCurrentStage((prev) => (prev < 3 ? prev + 1 : 0));
+    }, 12000);
+    return () => clearInterval(stageInterval);
+  }, []);
+
+  // Format seconds into MM:SS
+  const formatETA = (sec) => {
+    const mins = Math.floor(sec / 60);
+    const remainderSec = sec % 60;
+    return `${mins}:${remainderSec < 10 ? '0' : ''}${remainderSec}`;
+  };
+
+  const handlePing = () => {
+    setDriverPinged(true);
+    setTimeout(() => setDriverPinged(false), 4000);
+  };
+
+  return (
+    <div style={{
+      background: 'var(--bg-surface)',
+      border: '1px solid var(--border-color)',
+      borderRadius: '12px',
+      padding: '20px',
+      color: 'var(--text-main)',
+      maxWidth: '650px',
+      margin: '20px 0'
+    }}>
+      {/* Top Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <h3 style={{ margin: 0, fontSize: '1.2rem' }}>{text.title}</h3>
+        <span style={{
+          background: 'var(--badge-bg)',
+          color: 'var(--accent-green)',
+          padding: '4px 10px',
+          borderRadius: '20px',
+          fontSize: '0.8rem',
+          fontWeight: 'bold',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px'
+        }}>
+          <span style={{
+            width: '8px',
+            height: '8px',
+            borderRadius: '50%',
+            backgroundColor: 'var(--accent-green)',
+            display: 'inline-block'
+          }}></span>
+          {text.liveStatus}
+        </span>
+      </div>
+
+      {/* Driver & Details Bar */}
+      <div style={{
+        background: 'var(--bg-card)',
+        padding: '12px 16px',
+        borderRadius: '8px',
+        display: 'flex',
+        justify: 'space-between',
+        alignItems: 'center',
+        marginBottom: '20px'
+      }}>
+        <div>
+          <div style={{ fontWeight: 'bold' }}>{text.truckId}</div>
+          <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{text.driver}</div>
+        </div>
+        <button 
+          onClick={handlePing}
+          style={{
+            background: 'var(--accent-green)',
+            color: '#fff',
+            border: 'none',
+            padding: '8px 14px',
+            borderRadius: '6px',
+            cursor: 'pointer',
+            fontWeight: '600'
+          }}>
+          {text.pingDriver}
+        </button>
+      </div>
+
+      {driverPinged && (
+        <div style={{
+          background: 'var(--badge-bg)',
+          color: 'var(--accent-green)',
+          padding: '8px 12px',
+          borderRadius: '6px',
+          fontSize: '0.85rem',
+          marginBottom: '16px',
+          textAlign: 'center'
+        }}>
+          {text.pingedMessage}
+        </div>
+      )}
+
+      {/* Animated Route Timeline */}
+      <div style={{ position: 'relative', margin: '25px 0' }}>
+        {/* Track Line */}
+        <div style={{
+          position: 'absolute',
+          top: '50%',
+          left: '0',
+          right: '0',
+          height: '4px',
+          background: 'var(--border-color)',
+          zIndex: 1,
+          transform: 'translateY(-50%)'
+        }}></div>
+
+        {/* Active Progress Line */}
+        <div style={{
+          position: 'absolute',
+          top: '50%',
+          left: '0',
+          width: `${(currentStage / 3) * 100}%`,
+          height: '4px',
+          background: 'var(--accent-green)',
+          zIndex: 1,
+          transform: 'translateY(-50%)',
+          transition: 'width 0.5s ease'
+        }}></div>
+
+        {/* Timeline Nodes */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative', zIndex: 2 }}>
+          {text.stages.map((stageName, idx) => {
+            const isPassed = idx <= currentStage;
+            const isCurrent = idx === currentStage;
+
+            return (
+              <div key={idx} style={{ textAlign: 'center', flex: 1 }}>
+                <div style={{
+                  width: '20px',
+                  height: '20px',
+                  borderRadius: '50%',
+                  background: isPassed ? 'var(--accent-green)' : 'var(--bg-surface)',
+                  border: `3px solid ${isPassed ? 'var(--accent-green)' : 'var(--border-color)'}`,
+                  margin: '0 auto 8px auto',
+                  transition: 'all 0.3s ease',
+                  boxShadow: isCurrent ? '0 0 10px var(--accent-green)' : 'none'
+                }}></div>
+                <div style={{
+                  fontSize: '0.75rem',
+                  fontWeight: isCurrent ? 'bold' : 'normal',
+                  color: isPassed ? 'var(--text-main)' : 'var(--text-muted)'
+                }}>
+                  {stageName}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Dynamic ETA Timer */}
+      <div style={{
+        textAlign: 'right',
+        fontSize: '0.9rem',
+        color: 'var(--text-muted)',
+        marginTop: '15px'
+      }}>
+        {text.etaLabel}: <strong style={{ color: 'var(--accent-green)', fontSize: '1.1rem' }}>{formatETA(etaSeconds)}</strong>
+      </div>
+    </div>
+  );
+}
